@@ -304,7 +304,7 @@ async function say(text,slow){
  return new Promise(r=>{try{s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=slow?.7:.95;const vs=s.getVoices(),v=vs.find(v=>/^en(-|_)US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;let done=false;const f=()=>{if(!done){done=true;r()}};u.onend=f;u.onerror=f;setTimeout(f,1500+text.length*120);s.speak(u)}catch(e){r()}})}
 function hush(){try{tts&&tts.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
 async function ask(prompt,opts){if(!sampler)throw{code:'none'};
- if(typeof sampler.json==='function'){try{return await sampler.json(prompt,opts)}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e}}
+ if(typeof sampler.json==='function'){try{return await sampler.json(prompt,opts)}catch(e){if(!e||e.code!=='parse')throw e}}
  const r=await sampler(prompt,opts);const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{code:'parse'};return JSON.parse(m[0])}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
 
@@ -561,7 +561,7 @@ async function chatTurn(){
  try{const r=await ask(hist,{modelTier:'quick',cache:false});if(chat!==my)return;
   const lastMe=[...my.msgs].reverse().find(m=>m.r==='me');if(lastMe&&r.fix&&norm(r.fix)!==norm(lastMe.en)){lastMe.fix=String(r.fix);lastMe.tip=String(r.tip||'')}
   my.msgs.push({r:'ai',en:String(r.reply||'…'),pt:String(r.pt||''),sg:String(r.suggest||'')});my.busy=false;render();scrollChat();say(String(r.reply||''))}
- catch(e){if(chat!==my)return;my.busy=false;my.err=true;render();toast(e&&e.code==='not_granted'?'Sem permissão para usar a IA.':e&&e.code==='rate_limited'?'Muitas mensagens seguidas. Espere um pouco.':'Não consegui responder agora. Toque em Tentar de novo.')}}
+ catch(e){if(chat!==my)return;my.busy=false;my.err=true;render();toast(e&&e.code==='none'?'A IA ainda não foi ativada no Eco. Falta configurar a chave no Supabase.':e&&e.code==='not_granted'?'Sem permissão para usar a IA.':e&&e.message?e.message:e&&e.code==='rate_limited'?'Muitas mensagens seguidas. Espere um pouco.':'Não consegui responder agora. Toque em Tentar de novo.')}}
 function scrollChat(){const e=$('#chatend');e&&e.scrollIntoView({block:'end'})}
 function chatHtml(){const T=chat.t>=0?TALK[chat.t]:null,lastAi=[...chat.msgs].reverse().find(m=>m.r==='ai');
  return `<div class="w lesson"><div class="lbar"><button id="chquit">Sair</button><div style="flex:1"><b>${T?esc(T.t):'Bate-papo livre'}</b> <span class="note">· ${BANDS[chat.b]}</span></div><span class="note">${(n=>n+(n===1?' fala':' falas'))(chat.msgs.filter(m=>m.r==='me').length)}</span></div><div class="lbody">
